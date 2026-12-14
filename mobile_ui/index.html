@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ND Filter Controller — ESP32</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 480px;
+      margin-inline: auto;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 4px; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: #0f172a;
+      background: var(--accent);
+      flex: 1;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button.warn { background: var(--warn); color: #0f172a; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.active { outline: 2px solid #fff; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #334155;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
+    .badge.err { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .metric {
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+    }
+    .metric .k { font-size: 0.75rem; color: var(--muted); }
+    .metric .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>ND Filter Controller</h1>
+  <div class="subtitle">EL3012 Sistem Mikroprosesor — ESP32 Dual-Core + OpenCV</div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:8px;">
+      <label style="margin:0;">Alamat ESP32</label>
+      <span id="connBadge" class="badge err">Terputus</span>
+    </div>
+    <div class="row">
+      <input id="espUrl" type="text" value="http://192.168.4.1" />
+      <button class="secondary" style="flex:0 0 auto;" onclick="pollStatus()">Tes</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Mode Kontrol</label>
+    <div class="row">
+      <button id="btnAuto" class="secondary" onclick="setMode('AUTO')">AUTO (PID)</button>
+      <button id="btnManual" class="secondary" onclick="setMode('MANUAL')">MANUAL</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label style="margin:0;">Sudut Cincin ND (Manual)</label>
+      <strong id="angleSliderVal">0.0°</strong>
+    </div>
+    <input id="angleSlider" type="range" min="0" max="90" step="0.5" value="0"
+           oninput="document.getElementById('angleSliderVal').textContent = parseFloat(this.value).toFixed(1) + '°'"
+           onchange="sendTargetAngle(this.value)" />
+    <div class="row" style="font-size:0.75rem; color:var(--muted);">
+      <span>0° (ND2)</span>
+      <span>45°</span>
+      <span>90° (ND32)</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Aksi Cepat</label>
+    <div class="row">
+      <button class="warn" onclick="sendPost('/api/home')">Home ND (0°)</button>
+      <button class="danger" onclick="sendPost('/api/stop')">STOP</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Telemetri Real-Time</label>
+    <div class="grid">
+      <div class="metric"><div class="k">Sudut Aktual</div><div class="v" id="mAngle">--°</div></div>
+      <div class="metric"><div class="k">Sudut Target</div><div class="v" id="mTarget">--°</div></div>
+      <div class="metric"><div class="k">Luminance</div><div class="v" id="mLum">-- / --</div></div>
+      <div class="metric"><div class="k">AS5600 (Poros)</div><div class="v" id="mEnc">--°</div></div>
+      <div class="metric"><div class="k">Step Count</div><div class="v" id="mSteps">--</div></div>
+      <div class="metric"><div class="k">Status Motor</div><div class="v" id="mState">--</div></div>
+    </div>
+  </div>
+
+  <script>
+    function baseUrl() {
+      return document.getElementById("espUrl").value.replace(/\/+$/, "");
+    }
+
+    async function sendPost(path, body = {}) {
+      try {
+        await fetch(baseUrl() + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        pollStatus();
+      } catch (e) {
+        setConnected(false);
+      }
+    }
+
+    function setMode(mode) {
+      sendPost("/api/mode", { mode });
+    }
+
+    function sendTargetAngle(val) {
+      sendPost("/api/target", { angle_deg: parseFloat(val) });
+    }
+
+    function setConnected(ok) {
+      const b = document.getElementById("connBadge");
+      b.textContent = ok ? "Terhubung" : "Terputus";
+      b.className = "badge " + (ok ? "ok" : "err");
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch(baseUrl() + "/api/status", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const d = await res.json();
+        setConnected(true);
+
+        document.getElementById("mAngle").textContent = d.current_angle_deg.toFixed(1) + "°";
+        document.getElementById("mTarget").textContent = d.target_angle_deg.toFixed(1) + "°";
+        document.getElementById("mLum").textContent =
+          `${d.measured_luminance.toFixed(0)} / ${d.target_luminance.toFixed(0)}`;
+        document.getElementById("mEnc").textContent =
+          d.as5600_connected ? `${d.as5600_motor_deg.toFixed(1)}°` : "Stub";
+        document.getElementById("mSteps").textContent = d.current_steps;
+        document.getElementById("mState").textContent =
+          d.is_homing ? "Homing" : (d.is_moving ? "Bergerak" : "Diam");
+
+        document.getElementById("btnAuto").className =
+          d.mode === "AUTO" ? "active" : "secondary";
+        document.getElementById("btnManual").className =
+          d.mode === "MANUAL" ? "active" : "secondary";
+      } catch (e) {
+        setConnected(false);
+      }
+    }
+
+    setInterval(pollStatus, 500);
+    pollStatus();
+  </script>
+</body>
+</html>

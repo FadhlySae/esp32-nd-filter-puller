@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="id" data-type="product" data-radius="sharp">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="page-type" content="product" />
+  <meta name="site-kind" content="tech" />
+  <meta name="description" content="Closed-loop PID Variable ND2-ND32 camera filter controller with live OpenCV luminance viewfinder and ESP32 dual-core telemetry." />
+  <meta name="theme-color" content="#0A0A0B" />
+  <title>ND-CTRL // Closed-Loop Variable ND Vision Console</title>
+  <style>
+    :root {
+      --bg: #0A0A0B;
+      --surface: #121214;
+      --surface-2: #18181B;
+      --surface-hover: #202024;
+      --border: #26262A;
+      --border-strong: #38383E;
+      --ink: #F4F4F2;
+      --ink-secondary: #B4B4AE;
+      --ink-muted: #7C7C78;
+      --accent: #E85D22;
+      --accent-hover: #F26B30;
+      --accent-soft: rgba(232, 93, 34, 0.14);
+      --signal: #10B981;
+      --signal-soft: rgba(16, 185, 129, 0.14);
+      --sand: #D6A868;
+      --danger: #DC2626;
+      --danger-hover: #EF4444;
+      --radius: 4px;
+      --radius-lg: 6px;
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Skip Link (Keyboard Accessibility) */
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -64px;
+      background: var(--accent);
+      color: #0A0A0B;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      text-decoration: none;
+      z-index: 1000;
+      transition: top 0.15s var(--ease);
+    }
+    .skip-link:focus {
+      top: 12px;
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    /* Equal Left & Right Content Container */
+    .wrap {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Top Precision Instrument Bar */
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(10, 10, 11, 0.92);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(10px);
+    }
+    .topbar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-title h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .pill.ok {
+      border-color: rgba(16, 185, 129, 0.38);
+      color: var(--ink);
+    }
+    .pill.ok .pill-dot { background: var(--signal); }
+    .pill.warn {
+      border-color: rgba(232, 93, 34, 0.42);
+      color: var(--ink);
+    }
+    .pill.warn .pill-dot { background: var(--accent); }
+
+    /* One-Time Load Entrance (taste-skill Rule 5) */
+    [data-enter] {
+      animation: enterUp 0.42s var(--ease) both;
+    }
+    [data-enter="2"] { animation-delay: 0.06s; }
+    [data-enter="3"] { animation-delay: 0.12s; }
+    @keyframes enterUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Main Workspace Grid */
+    main {
+      padding: 20px 0 36px;
+    }
+
+    .primary-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .primary-grid,
+      .secondary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Single Consistent Panel Family (Max 2 Boxes Deep) */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+    .panel-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    /* Controls & Buttons (Single System + Quiet Micro-Interactions) */
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .row-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    select, input[type="text"] {
+      height: 44px;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      flex: 1;
+      min-width: 0;
+      transition: border-color 0.15s var(--ease);
+    }
+    select:hover, input[type="text"]:hover { border-color: var(--ink-muted); }
+    select:focus-visible, input[type="text"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    button {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.14s var(--ease), background-color 0.14s var(--ease), border-color 0.14s var(--ease);
+    }
+    button:hover {
+      background: var(--surface-hover);
+      border-color: var(--ink-muted);
+      transform: translateY(-1px);
+    }
+    button:active {
+      transform: translateY(0) scale(0.985);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0A0A0B;
+    }
+    button.btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.btn-active {
+      background: var(--signal);
+      border-color: var(--signal);
+      color: #052E16;
+    }
+    button.btn-active:hover {
+      background: #16C78D;
+      border-color: #16C78D;
+    }
+
+    button.btn-danger {
+      background: transparent;
+      border-color: rgba(220, 38, 38, 0.55);
+      color: #FCA5A5;
+    }
+    button.btn-danger:hover {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #FFFFFF;
+    }
+
+    button.btn-compact {
+      height: 36px;
+      padding: 0 11px;
+      font-size: 0.76rem;
+    }
+    @media (max-width: 640px) {
+      button.btn-compact { height: 44px; }
+    }
+
+    /* Custom Precision Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-strong);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--ink);
+      border: 2px solid var(--accent);
+      margin-top: -6px;
+      transition: transform 0.12s var(--ease), background-color 0.12s var(--ease);
+    }
+    input[type="range"]:hover::-webkit-slider-thumb {
+      background: var(--accent);
+      transform: scale(1.12);
+    }
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: var(--radius);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-strong);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--ink);
+      border: 2px solid var(--accent);
+    }
+
+    /* Live Viewfinder Frame (Rule 1: Zero caption/apology below visual) */
+    .viewfinder-stage {
+      position: relative;
+      width: 100%;
+      background: #050506;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .viewfinder-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Telemetry Strip (Tabular Monospace Numerals) */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      overflow: hidden;
+    }
+    @media (max-width: 720px) {
+      .telemetry-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 420px) {
+      .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .t-cell {
+      padding: 10px 12px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .t-cell:last-child { border-right: none; }
+    .t-k {
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .t-v {
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .t-v.accent { color: var(--accent); }
+    .t-v.signal { color: var(--signal); }
+
+    /* Optical ND Ring Dial + Control Deck */
+    .nd-dial-row {
+      display: grid;
+      grid-template-columns: 152px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 460px) {
+      .nd-dial-row { grid-template-columns: 1fr; justify-items: center; }
+    }
+    .nd-dial-box {
+      width: 152px;
+      height: 152px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .nd-dial-readout {
+      position: absolute;
+      text-align: center;
+      pointer-events: none;
+    }
+    .nd-dial-angle {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .nd-dial-stop {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      margin-top: 3px;
+      letter-spacing: 0.05em;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .preset-btn {
+      height: 36px;
+      padding: 0 4px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+    @media (max-width: 640px) {
+      .preset-btn { height: 44px; }
+    }
+
+    /* Signal Flow Diagram Strip (taste-skill Rule 7: Small Hardware Diagram with Pulse) */
+    .signal-flow {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .flow-nodes {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      min-width: 680px;
+      flex: 1;
+    }
+    .flow-node {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      border-radius: var(--radius);
+      padding: 7px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 118px;
+    }
+    .flow-node.active-node {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .flow-node .fn-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .flow-node .fn-sub {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--ink-muted);
+    }
+    .flow-wire {
+      flex: 1;
+      height: 2px;
+      background: var(--border-strong);
+      position: relative;
+      overflow: hidden;
+      min-width: 18px;
+    }
+    .flow-wire::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 -35%;
+      width: 35%;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0;
+    }
+    .signal-flow.loop-live .flow-wire::after {
+      opacity: 1;
+      animation: signalPulse 2.8s linear infinite;
+    }
+    .signal-flow.loop-paused .flow-wire::after {
+      animation-play-state: paused;
+      opacity: 0.35;
+    }
+    @keyframes signalPulse {
+      from { left: -35%; }
+      to { left: 100%; }
+    }
+
+    /* Slider Rows */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .pid-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 480px) {
+      .pid-pair { grid-template-columns: 1fr; }
+    }
+
+    /* Oscilloscope Charts */
+    .chart-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      flex: 1;
+    }
+    @media (max-width: 700px) {
+      .chart-stack { grid-template-columns: 1fr; }
+    }
+    .scope-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .scope-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-secondary);
+    }
+    .swatch {
+      width: 12px;
+      height: 2px;
+      display: inline-block;
+    }
+    .swatch.dashed {
+      border-top: 2px dashed;
+      background: transparent !important;
+      height: 0;
+    }
+    canvas.scope {
+      width: 100%;
+      height: 196px;
+      display: block;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    /* Sim Ambient Drawer */
+    .sim-drawer {
+      display: none;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 14px 0 24px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      [data-enter] { animation: none !important; }
+      .flow-wire::after { animation: none !important; opacity: 0 !important; }
+      button, input[type="range"]::-webkit-slider-thumb { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-console" class="skip-link">Skip to console</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E85D22" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 3a9 9 0 0 1 9 9" stroke="#F4F4F2" />
+            <circle cx="12" cy="12" r="2.5" fill="#E85D22" stroke="none" />
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>ND-CTRL</h1>
+          <span class="brand-sub">EL3012 // ND2–ND32 CLOSED-LOOP VISION CONSOLE</span>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <span id="camBadge" class="pill"><span class="pill-dot"></span><span>CAM: INIT</span></span>
+        <span id="espBadge" class="pill warn"><span class="pill-dot"></span><span>ESP32: OFFLINE</span></span>
+        <button id="btnPauseMotion" class="btn-compact" type="button" onclick="togglePause()" aria-pressed="false">Pause Scope</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-console" class="wrap">
+    <!-- ROW 1: Live Optical Viewfinder + Actuator Control Deck -->
+    <section class="primary-grid" aria-label="Viewfinder and Actuator Control">
+      <!-- Left: Viewfinder -->
+      <article class="panel" data-enter="1">
+        <div class="panel-head">
+          <h2>Optical Viewfinder &amp; ROI Luminance</h2>
+          <div class="row" style="flex: 1; max-width: 440px;">
+            <label for="cameraSelect" class="skip-link">Camera source</label>
+            <select id="cameraSelect" aria-label="Camera source" onchange="switchCamera(this.value)">
+              <option value="0">Camera 0 (Default)</option>
+              <option value="sim">Simulated ND Camera (Offline Test)</option>
+            </select>
+            <button type="button" onclick="scanCameras()">Scan</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="viewfinder-stage">
+            <img id="videoStream" src="/video_feed" alt="Live camera ROI luminance feed" />
+          </div>
+
+          <div id="simControls" class="sim-drawer">
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="simAmbSlider">Simulated Ambient Light (Lux Scale)</label>
+                <span id="simAmbVal" class="slider-val">520</span>
+              </div>
+              <input id="simAmbSlider" type="range" min="100" max="1800" step="10" value="520"
+                     oninput="document.getElementById('simAmbVal').textContent=this.value"
+                     onchange="sendPidUpdate({sim_ambient_lum: parseFloat(this.value)})" />
+            </div>
+          </div>
+
+          <div class="telemetry-strip" aria-label="Live telemetry values">
+            <div class="t-cell">
+              <div class="t-k">Measured Lum</div>
+              <div class="t-v" id="mLum">--</div>
+            </div>
+            <div class="t-cell">
+              <div class="t-k">Lum Error</div>
+              <div class="t-v accent" id="mErr">--</div>
+            </div>
+            <div class="t-cell">
+              <div class="t-k">PID Cmd</div>
+              <div class="t-v" id="mCmd">--°</div>
+            </div>
+            <div class="t-cell">
+              <div class="t-k">ESP32 Angle</div>
+              <div class="t-v signal" id="mActual">--°</div>
+            </div>
+            <div class="t-cell">
+              <div class="t-k">Step Count</div>
+              <div class="t-v" id="mSteps">--</div>
+            </div>
+            <div class="t-cell">
+              <div class="t-k">AS5600 / Motor</div>
+              <div class="t-v" id="mMotor">--</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right: ND Filter Actuator & ESP32 Link -->
+      <article class="panel" data-enter="2">
+        <div class="panel-head">
+          <h2>Filter Ring Actuator &amp; ESP32 Link</h2>
+          <span id="modeTag" class="brand-sub">MODE: MANUAL</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- Mode Toggle -->
+          <div class="row">
+            <button id="btnAuto" type="button" style="flex:1;" onclick="setMode('AUTO')">AUTO (PID Loop)</button>
+            <button id="btnManual" type="button" class="btn-active" style="flex:1;" onclick="setMode('MANUAL')">MANUAL Ring</button>
+          </div>
+
+          <!-- Radial ND Optical Dial + Manual Slider -->
+          <div class="nd-dial-row">
+            <div class="nd-dial-box" aria-hidden="true">
+              <svg width="152" height="152" viewBox="0 0 152 152">
+                <!-- Outer Machined Ring -->
+                <circle cx="76" cy="76" r="66" fill="#0A0A0B" stroke="#26262A" stroke-width="2" />
+                <circle cx="76" cy="76" r="56" fill="none" stroke="#1E1E22" stroke-width="10" />
+                <!-- Active 0-90 deg arc track (top-left -135 deg to top-right +135 deg mapped 270 deg sweep) -->
+                <path id="dialTrack" d="M 36.4 115.6 A 56 56 0 1 1 115.6 115.6" fill="none" stroke="#2C2C32" stroke-width="10" stroke-linecap="butt" />
+                <path id="dialCmdArc" d="M 36.4 115.6 A 56 56 0 1 1 115.6 115.6" fill="none" stroke="#D6A868" stroke-width="4" stroke-dasharray="264" stroke-dashoffset="264" />
+                <path id="dialActArc" d="M 36.4 115.6 A 56 56 0 1 1 115.6 115.6" fill="none" stroke="#E85D22" stroke-width="10" stroke-dasharray="264" stroke-dashoffset="264" />
+              </svg>
+              <div class="nd-dial-readout">
+                <div class="nd-dial-angle" id="dialAngle">0.0°</div>
+                <div class="nd-dial-stop" id="dialStop">ND2 · 1.0 EV</div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="angleSlider">Manual ND Angle</label>
+                  <span id="angleSliderVal" class="slider-val">0.0°</span>
+                </div>
+                <input id="angleSlider" type="range" min="0" max="90" step="0.5" value="0"
+                       onmousedown="dragging.angle=true" ontouchstart="dragging.angle=true"
+                       onmouseup="dragging.angle=false" ontouchend="dragging.angle=false"
+                       oninput="updateAnglePreview(this.value)"
+                       onchange="dragging.angle=false; sendManualAngle(this.value)" />
+              </div>
+
+              <div class="preset-grid" aria-label="ND quick presets">
+                <button type="button" class="preset-btn" onclick="applyPreset(0)">ND2</button>
+                <button type="button" class="preset-btn" onclick="applyPreset(22.5)">ND4</button>
+                <button type="button" class="preset-btn" onclick="applyPreset(45)">ND8</button>
+                <button type="button" class="preset-btn" onclick="applyPreset(67.5)">ND16</button>
+                <button type="button" class="preset-btn" onclick="applyPreset(90)">ND32</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hardware Homing & Emergency Stop -->
+          <div class="row">
+            <button type="button" class="btn-primary" style="flex:1;" onclick="postJson('/api/esp32/home', {})">Home ND (0°)</button>
+            <button type="button" class="btn-danger" style="flex:1;" onclick="postJson('/api/esp32/stop', {})">Emergency Stop</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- ESP32 Host Link -->
+          <div>
+            <label for="espUrl" class="field-label">ESP32 Endpoint URL (Works Offline in Preview Mode)</label>
+            <div class="row">
+              <input id="espUrl" type="text" value="http://192.168.4.1" placeholder="http://192.168.4.1" />
+              <button type="button" onclick="saveEspUrl()">Connect</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- CLOSED-LOOP ARCHITECTURE DIAGRAM STRIP -->
+    <section id="signalFlow" class="signal-flow" aria-label="Closed-loop hardware signal path" data-enter="2">
+      <div class="flow-nodes">
+        <div class="flow-node" id="fnCam">
+          <span class="fn-title">1. Camera ROI</span>
+          <span class="fn-sub" id="fnCamVal">Rec.709 · --</span>
+        </div>
+        <div class="flow-wire" aria-hidden="true"></div>
+        <div class="flow-node" id="fnPid">
+          <span class="fn-title">2. PID Loop</span>
+          <span class="fn-sub" id="fnPidVal">5.0 Hz · P/PI</span>
+        </div>
+        <div class="flow-wire" aria-hidden="true"></div>
+        <div class="flow-node" id="fnEsp">
+          <span class="fn-title">3. ESP32 Dual-Core</span>
+          <span class="fn-sub" id="fnEspVal">Core 0/1 · HTTP</span>
+        </div>
+        <div class="flow-wire" aria-hidden="true"></div>
+        <div class="flow-node" id="fnAct">
+          <span class="fn-title">4. ULN2003 + GT2</span>
+          <span class="fn-sub" id="fnActVal">28BYJ-48 · Step</span>
+        </div>
+        <div class="flow-wire" aria-hidden="true"></div>
+        <div class="flow-node" id="fnOpt">
+          <span class="fn-title">5. ND2–ND32 Ring</span>
+          <span class="fn-sub" id="fnOptVal">72mm · 0.0°</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 2: Real-Time Oscilloscope + Live PID Tuning -->
+    <section class="secondary-grid" aria-label="Real-time graphs and PID tuning">
+      <!-- Left: Real-time Dual Oscilloscope -->
+      <article class="panel" data-enter="3">
+        <div class="panel-head">
+          <h2>Closed-Loop Response Oscilloscope</h2>
+          <span id="scopeStatus" class="brand-sub">LIVE · 120 SAMPLES</span>
+        </div>
+        <div class="panel-body">
+          <div class="chart-stack">
+            <div class="scope-box">
+              <div class="scope-head">
+                <span>LUMINANCE (0–255)</span>
+                <div class="legend">
+                  <span class="legend-item"><span class="swatch" style="background:#F4F4F2"></span>Measured</span>
+                  <span class="legend-item"><span class="swatch dashed" style="border-color:#E85D22"></span>Target</span>
+                </div>
+              </div>
+              <canvas id="lumChart" class="scope" aria-label="Luminance response chart"></canvas>
+            </div>
+
+            <div class="scope-box">
+              <div class="scope-head">
+                <span>ND RING ANGLE (0°–90°)</span>
+                <div class="legend">
+                  <span class="legend-item"><span class="swatch" style="background:#10B981"></span>Actual</span>
+                  <span class="legend-item"><span class="swatch dashed" style="border-color:#D6A868"></span>PID Cmd</span>
+                </div>
+              </div>
+              <canvas id="angChart" class="scope" aria-label="ND ring angle response chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right: Live PID Tuning Deck -->
+      <article class="panel" data-enter="3">
+        <div class="panel-head">
+          <h2>PID Tuning Parameters</h2>
+          <button type="button" class="btn-compact" onclick="sendPidUpdate({reset:true})">Reset PID</button>
+        </div>
+
+        <div class="panel-body">
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sTarget">Target Luminance (0–255)</label>
+              <span id="vTarget" class="slider-val">128</span>
+            </div>
+            <input id="sTarget" type="range" min="20" max="235" step="1" value="128"
+                   onmousedown="dragging.target=true" ontouchstart="dragging.target=true"
+                   onmouseup="dragging.target=false" ontouchend="dragging.target=false"
+                   oninput="document.getElementById('vTarget').textContent=this.value"
+                   onchange="dragging.target=false; sendPidUpdate({target_luminance: parseFloat(this.value)})" />
+          </div>
+
+          <div class="pid-pair">
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sKp">Kp (Proportional)</label>
+                <span id="vKp" class="slider-val">0.22</span>
+              </div>
+              <input id="sKp" type="range" min="0" max="1.5" step="0.01" value="0.22"
+                     onmousedown="dragging.kp=true" ontouchstart="dragging.kp=true"
+                     onmouseup="dragging.kp=false" ontouchend="dragging.kp=false"
+                     oninput="document.getElementById('vKp').textContent=parseFloat(this.value).toFixed(2)"
+                     onchange="dragging.kp=false; sendPidUpdate({kp: parseFloat(this.value)})" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sKi">Ki (Integral)</label>
+                <span id="vKi" class="slider-val">0.08</span>
+              </div>
+              <input id="sKi" type="range" min="0" max="0.8" step="0.01" value="0.08"
+                     onmousedown="dragging.ki=true" ontouchstart="dragging.ki=true"
+                     onmouseup="dragging.ki=false" ontouchend="dragging.ki=false"
+                     oninput="document.getElementById('vKi').textContent=parseFloat(this.value).toFixed(2)"
+                     onchange="dragging.ki=false; sendPidUpdate({ki: parseFloat(this.value)})" />
+            </div>
+          </div>
+
+          <div class="pid-pair">
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sKd">Kd (Derivative)</label>
+                <span id="vKd" class="slider-val">0.00</span>
+              </div>
+              <input id="sKd" type="range" min="0" max="0.3" step="0.01" value="0.00"
+                     onmousedown="dragging.kd=true" ontouchstart="dragging.kd=true"
+                     onmouseup="dragging.kd=false" ontouchend="dragging.kd=false"
+                     oninput="document.getElementById('vKd').textContent=parseFloat(this.value).toFixed(2)"
+                     onchange="dragging.kd=false; sendPidUpdate({kd: parseFloat(this.value)})" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sDb">Deadband (±Lum)</label>
+                <span id="vDb" class="slider-val">3.0</span>
+              </div>
+              <input id="sDb" type="range" min="0" max="15" step="0.5" value="3.0"
+                     onmousedown="dragging.db=true" ontouchstart="dragging.db=true"
+                     onmouseup="dragging.db=false" ontouchend="dragging.db=false"
+                     oninput="document.getElementById('vDb').textContent=parseFloat(this.value).toFixed(1)"
+                     onchange="dragging.db=false; sendPidUpdate({deadband_lum: parseFloat(this.value)})" />
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sHz">Control Loop Frequency (Hz)</label>
+              <span id="vHz" class="slider-val">5.0 Hz</span>
+            </div>
+            <input id="sHz" type="range" min="1" max="10" step="0.5" value="5.0"
+                   onmousedown="dragging.hz=true" ontouchstart="dragging.hz=true"
+                   onmouseup="dragging.hz=false" ontouchend="dragging.hz=false"
+                   oninput="document.getElementById('vHz').textContent=parseFloat(this.value).toFixed(1)+' Hz'"
+                   onchange="dragging.hz=false; sendPidUpdate({loop_hz: parseFloat(this.value)})" />
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>EL3012 SISTEM MIKROPROSESOR · K&amp;F ND2–ND32 72MM · 28BYJ-48 + ULN2003 + ESP32</span>
+      <span>SONY A6400 HARDWARE LOCKED EXPOSURE · OFFLINE-FIRST CONSOLE</span>
+    </div>
+  </footer>
+
+  <script>
+    const DIAL_ARC_LEN = 264;
+    let syncedOnce = false;
+    let scopePaused = false;
+    const dragging = { angle: false, target: false, kp: false, ki: false, kd: false, db: false, hz: false };
+
+    async function postJson(url, body) {
+      try {
+        await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function togglePause() {
+      scopePaused = !scopePaused;
+      const btn = document.getElementById("btnPauseMotion");
+      btn.textContent = scopePaused ? "Resume Scope" : "Pause Scope";
+      btn.setAttribute("aria-pressed", String(scopePaused));
+      document.getElementById("scopeStatus").textContent = scopePaused ? "PAUSED" : "LIVE · 120 SAMPLES";
+      document.getElementById("signalFlow").classList.toggle("loop-paused", scopePaused);
+    }
+
+    async function scanCameras() {
+      const sel = document.getElementById("cameraSelect");
+      const prev = sel.value;
+      try {
+        const res = await fetch("/api/cameras");
+        const data = await res.json();
+        sel.innerHTML = "";
+        data.cameras.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.label;
+          sel.appendChild(opt);
+        });
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      } catch (e) {}
+    }
+
+    function switchCamera(src) {
+      postJson("/api/camera", { source: src });
+    }
+
+    function setMode(mode) {
+      postJson("/api/mode", { mode });
+    }
+
+    function updateAnglePreview(val) {
+      const deg = parseFloat(val);
+      document.getElementById("angleSliderVal").textContent = deg.toFixed(1) + "°";
+      updateDial(deg, deg);
+    }
+
+    function sendManualAngle(val) {
+      postJson("/api/target", { angle_deg: parseFloat(val) });
+    }
+
+    function applyPreset(deg) {
+      document.getElementById("angleSlider").value = deg;
+      updateAnglePreview(deg);
+      setMode("MANUAL");
+      sendManualAngle(deg);
+    }
+
+    function sendPidUpdate(payload) {
+      postJson("/api/pid", payload);
+    }
+
+    function saveEspUrl() {
+      const url = document.getElementById("espUrl").value;
+      postJson("/api/esp32/config", { url, enabled: true });
+    }
+
+    function angleToNdMeta(angleDeg) {
+      const clamped = Math.max(0, Math.min(90, angleDeg));
+      const stops = 1.0 + (clamped / 90.0) * 4.0; // ND2 (1 EV) -> ND32 (5 EV)
+      const ndFactor = Math.pow(2, stops);
+      return `ND${Math.round(ndFactor)} · ${stops.toFixed(1)} EV`;
+    }
+
+    function updateDial(actualDeg, cmdDeg) {
+      const aNorm = Math.max(0, Math.min(1, actualDeg / 90));
+      const cNorm = Math.max(0, Math.min(1, cmdDeg / 90));
+      document.getElementById("dialActArc").setAttribute("stroke-dashoffset", (DIAL_ARC_LEN * (1 - aNorm)).toFixed(1));
+      document.getElementById("dialCmdArc").setAttribute("stroke-dashoffset", (DIAL_ARC_LEN * (1 - cNorm)).toFixed(1));
+      document.getElementById("dialAngle").textContent = actualDeg.toFixed(1) + "°";
+      document.getElementById("dialStop").textContent = angleToNdMeta(actualDeg);
+    }
+
+    function drawScope(canvasId, seriesList, yMin, yMax, band) {
+      const canvas = document.getElementById(canvasId);
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 8, padT = 10, padB = 18;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+
+      // Subtle oscilloscope grid
+      ctx.strokeStyle = "#1E1E22";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#7C7C78";
+      ctx.font = "10px Consolas, monospace";
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ph * i) / 4;
+        const val = yMax - ((yMax - yMin) * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(0), 4, y + 3);
+      }
+
+      // Optional deadband tolerance zone around target
+      if (band && band.halfWidth > 0) {
+        const yTop = padT + ph * (1 - Math.min(1, Math.max(0, (band.center + band.halfWidth - yMin) / (yMax - yMin))));
+        const yBot = padT + ph * (1 - Math.min(1, Math.max(0, (band.center - band.halfWidth - yMin) / (yMax - yMin))));
+        ctx.fillStyle = "rgba(232, 93, 34, 0.10)";
+        ctx.fillRect(padL, yTop, pw, Math.max(1, yBot - yTop));
+      }
+
+      seriesList.forEach(s => {
+        const vals = s.values;
+        if (!vals || vals.length < 2) return;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width || 2;
+        ctx.setLineDash(s.dashed ? [5, 4] : []);
+        ctx.beginPath();
+        vals.forEach((v, idx) => {
+          const x = padL + (pw * idx) / (vals.length - 1);
+          const norm = Math.max(0, Math.min(1, (v - yMin) / (yMax - yMin)));
+          const y = padT + ph * (1 - norm);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    }
+
+    async function pollState() {
+      try {
+        const res = await fetch("/api/state", { cache: "no-store" });
+        const d = await res.json();
+
+        // Top badges
+        const camB = document.getElementById("camBadge");
+        const camBad = d.camera_status.includes("not found");
+        camB.className = "pill " + (camBad ? "warn" : "ok");
+        camB.querySelector("span:last-child").textContent = "CAM: " + d.camera_status.toUpperCase();
+
+        const espB = document.getElementById("espBadge");
+        if (d.esp32.connected) {
+          espB.className = "pill ok";
+          espB.querySelector("span:last-child").textContent = "ESP32: ONLINE";
+        } else {
+          espB.className = "pill warn";
+          espB.querySelector("span:last-child").textContent = "ESP32: OFFLINE (PREVIEW)";
+        }
+
+        // Sim ambient light drawer
+        document.getElementById("simControls").style.display =
+          d.camera_source === "sim" ? "block" : "none";
+
+        // Telemetry strip
+        document.getElementById("mLum").textContent = d.measured_luminance.toFixed(1);
+        document.getElementById("mErr").textContent =
+          (d.error_luminance >= 0 ? "+" : "") + d.error_luminance.toFixed(1);
+        document.getElementById("mCmd").textContent = d.cmd_angle_deg.toFixed(1) + "°";
+
+        const es = d.esp32.status;
+        const displayAngle = d.esp32.connected ? es.current_angle_deg : d.cmd_angle_deg;
+        document.getElementById("mActual").textContent =
+          d.esp32.connected ? es.current_angle_deg.toFixed(1) + "°" : "PREVIEW";
+        document.getElementById("mSteps").textContent =
+          d.esp32.connected ? es.current_steps : "--";
+        document.getElementById("mMotor").textContent = d.esp32.connected
+          ? (es.as5600_connected
+              ? `${es.as5600_motor_deg.toFixed(1)}°`
+              : (es.is_homing ? "HOMING" : (es.is_moving ? "MOVING" : "IDLE")))
+          : "DRY-RUN";
+
+        // Mode state
+        document.getElementById("modeTag").textContent = "MODE: " + d.mode;
+        document.getElementById("btnAuto").className = d.mode === "AUTO" ? "btn-active" : "";
+        document.getElementById("btnManual").className = d.mode === "MANUAL" ? "btn-active" : "";
+
+        // Radial ND Dial & Manual Slider sync
+        if (!dragging.angle) {
+          updateDial(displayAngle, d.cmd_angle_deg);
+          if (d.mode === "AUTO") {
+            document.getElementById("angleSlider").value = d.cmd_angle_deg;
+            document.getElementById("angleSliderVal").textContent = d.cmd_angle_deg.toFixed(1) + "°";
+          }
+        }
+
+        // Signal Flow Diagram live labels & pulse
+        const flow = document.getElementById("signalFlow");
+        flow.classList.toggle("loop-live", d.mode === "AUTO");
+        document.getElementById("fnPid").classList.toggle("active-node", d.mode === "AUTO");
+        document.getElementById("fnEsp").classList.toggle("active-node", d.esp32.connected);
+        document.getElementById("fnCamVal").textContent = `Rec.709 · ${d.measured_luminance.toFixed(0)}`;
+        document.getElementById("fnPidVal").textContent = `${d.pid.loop_hz.toFixed(1)} Hz · ${d.mode}`;
+        document.getElementById("fnEspVal").textContent = d.esp32.connected ? "Core 0/1 · Online" : "Preview · Offline";
+        document.getElementById("fnActVal").textContent = d.esp32.connected ? `${es.current_steps} steps` : "Open-Loop Sim";
+        document.getElementById("fnOptVal").textContent = `72mm · ${displayAngle.toFixed(1)}°`;
+
+        // Sync PID controls on first load (never fights user drag)
+        if (!syncedOnce) {
+          syncedOnce = true;
+          document.getElementById("espUrl").value = d.esp32.url;
+          document.getElementById("cameraSelect").value = d.camera_source;
+          document.getElementById("sTarget").value = d.target_luminance;
+          document.getElementById("vTarget").textContent = Math.round(d.target_luminance);
+          document.getElementById("sKp").value = d.pid.kp;
+          document.getElementById("vKp").textContent = d.pid.kp.toFixed(2);
+          document.getElementById("sKi").value = d.pid.ki;
+          document.getElementById("vKi").textContent = d.pid.ki.toFixed(2);
+          document.getElementById("sKd").value = d.pid.kd;
+          document.getElementById("vKd").textContent = d.pid.kd.toFixed(2);
+          document.getElementById("sDb").value = d.pid.deadband_lum;
+          document.getElementById("vDb").textContent = d.pid.deadband_lum.toFixed(1);
+          document.getElementById("sHz").value = d.pid.loop_hz;
+          document.getElementById("vHz").textContent = d.pid.loop_hz.toFixed(1) + " Hz";
+        }
+
+        // Draw oscilloscope charts unless paused
+        if (!scopePaused) {
+          const hist = d.history || [];
+          drawScope(
+            "lumChart",
+            [
+              { color: "#E85D22", dashed: true, width: 1.8, values: hist.map(p => p.target_lum) },
+              { color: "#F4F4F2", dashed: false, width: 2, values: hist.map(p => p.measured_lum) },
+            ],
+            0,
+            255,
+            { center: d.target_luminance, halfWidth: d.pid.deadband_lum }
+          );
+          drawScope(
+            "angChart",
+            [
+              { color: "#D6A868", dashed: true, width: 1.8, values: hist.map(p => p.cmd_angle) },
+              { color: "#10B981", dashed: false, width: 2, values: hist.map(p => p.actual_angle) },
+            ],
+            0,
+            90,
+            null
+          );
+        }
+      } catch (e) {}
+    }
+
+    scanCameras();
+    setInterval(pollState, 250);
+    pollState();
+  </script>
+</body>
+</html>
