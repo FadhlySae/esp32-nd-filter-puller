@@ -84,6 +84,11 @@ Nilai di bawah ini adalah estimasi awal dan **harus diperbarui setelah kalibrasi
 
 ## 6. Log Progres
 
-- **Pekan 1 (In Progress):**
-  - Struktur repository, dokumentasi (`README.md`, `CONTEXT.md`, `docs/protocol.md`, `hardware/BOM_and_wiring.md`), dan workspace skills dibuat.
-  - Skeleton firmware ESP32 dual-core, pipeline visi OpenCV, simulasi plant + PID, dan UI kontrol HP siap dikembangkan & diuji.
+- **Pekan 1 (Selesai):**
+  - Struktur repository, dokumentasi (`README.md`, `CONTEXT.md`, `LICENSE`, `docs/protocol.md`, `hardware/BOM_and_wiring.md`), dan workspace skills dibuat.
+  - Firmware ESP32 dual-core tersedia dalam format PlatformIO (`firmware/`) dan Arduino IDE (`firmware_arduino/nd_filter_esp32/`).
+  - Pipeline OpenCV, simulasi plant + PID (`vision/sim_plant.py`), dan dashboard IoT all-in-one `ND-CTRL` (`vision/dashboard_server.py` + `vision/templates/dashboard.html`) terverifikasi berjalan di localhost & HP.
+  - Repository publik dipublikasikan ke `https://github.com/FadhlySae/esp32-nd-filter-puller`.
+- **Pekan 2 (Sedang Berjalan):**
+  - Pengujian ULN2003 + 28BYJ-48 berhasil memutar belt GT2 dan cincin filter 72mm setelah upgrade ke mode **Full-Step 2-phase high torque** (`2048 step/rev`, `STEP_INTERVAL_US = 4500`).
+  - Berikutnya: kalibrasi empiris `GEAR_RATIO` / `STEPS_PER_FILTER_DEG` untuk rentang penuh ND2–ND32, uji homing, dan integrasi live video Sony α6400 via Imaging Edge Webcam.

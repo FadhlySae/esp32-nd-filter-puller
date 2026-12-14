@@ -1,127 +1,173 @@
-# Sistem Pengendali Rotasi Filter Optik Kamera (ND) Berbasis Closed-Loop PID dengan ESP32 dan OpenCV
+# ESP32 ND Filter Puller (`ND-CTRL`)
 
-Proyek Tugas Besar mata kuliah **EL3012 Sistem Mikroprosesor** (Tim 2 Orang).
+**Closed-Loop PID Variable ND2–ND32 Camera Filter Controller with ESP32 Dual-Core, OpenCV, and Live IoT Vision Console.**
 
-Sistem ini memutar cincin filter **Variable ND (ND2–ND32)** pada lensa kamera secara otomatis dan presisi berdasarkan pengukuran *luminance* dari *video feed* real-time menggunakan OpenCV, dilengkapi kontrol jarak jauh via HP melalui WiFi ESP32.
+[![ESP32](https://img.shields.io/badge/MCU-ESP32%20Dual--Core-E7352C?style=flat-square&logo=espressif&logoColor=white)](firmware/)
+[![FreeRTOS](https://img.shields.io/badge/RTOS-FreeRTOS-26262A?style=flat-square)](firmware/src/main.cpp)
+[![Python](https://img.shields.io/badge/Vision-OpenCV%20%2B%20Flask-3776AB?style=flat-square&logo=python&logoColor=white)](vision/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-E85D22?style=flat-square)](LICENSE)
 
-> **Ruang Lingkup:** Fokus pada kontrol filter **ND saja** (CPL dikesampingkan sehingga tidak memerlukan algoritma *hill climbing*).
+Built for **EL3012 Microprocessor Systems** (*Institut Teknologi Bandung*, 2-person capstone team).
+
+This system automatically rotates a **72mm Variable ND (ND2–ND32)** camera filter ring using a GT2 focus-puller belt drive to maintain constant image luminance under changing lighting conditions. An OpenCV vision pipeline measures real-time ROI luminance from a hardware-exposure-locked camera (such as a **Sony α6400** or USB webcam), computes target ring angles via a **5–10 Hz PID loop**, and commands an **ESP32 dual-core** stepper controller over WiFi — all monitored and tuned from a responsive **desktop & mobile IoT console**.
+
+> **Scope:** Dedicated to **Variable ND** control (`ND2–ND32`, `0°–90°`). CPL polarization hill-climbing is intentionally excluded.
 
 ---
 
-## Arsitektur Sistem
+## Highlights
 
-Diagram IPO & blok *Left-to-Right* terdiri dari **4 tahap** dan **6 sub-sistem modular**:
+- **ESP32 Dual-Core FreeRTOS Firmware** (`PlatformIO` & `Arduino IDE` ready):
+  - **Core 0:** WiFi SoftAP/STA, CORS-enabled HTTP REST API (`/api/status`, `/api/target`, `/api/mode`, `/api/home`, `/api/stop`).
+  - **Core 1:** Non-blocking 28BYJ-48 + ULN2003 stepper driver (2-phase full-step high-torque mode or half-step), slow mechanical-stop homing, automatic coil idle release, and multi-turn unwrapped `AS5600` ground-truth logging stub.
+  - Thread-safe inter-core state exchange via FreeRTOS mutex.
+- **`ND-CTRL` All-in-One IoT Vision Console** ([vision/dashboard_server.py](vision/dashboard_server.py)):
+  - Live MJPEG optical viewfinder with Rec. 709 ROI reticle brackets and real-time luminance HUD.
+  - Plug-and-play camera switcher (Sony α6400 via Imaging Edge Webcam / HDMI capture card, USB webcam, plus a built-in **Simulated ND Plant Camera** for offline testing).
+  - **Offline-first & non-blocking:** Runs smoothly on desktop and phone browsers with zero external CDN dependencies — stays usable even when the ESP32 is disconnected.
+  - Interactive radial ND ring gauge (`ND2 · 1.0 EV` → `ND32 · 5.0 EV`), quick ND presets, live PID tuning sliders (`Target`, `Kp`, `Ki`, `Kd`, `Deadband`, `Loop Hz`), and real-time dual oscilloscope charts.
+- **Offline Plant & PID Simulator** ([vision/sim_plant.py](vision/sim_plant.py)):
+  - Models `cos²` Variable ND2–ND32 optical transmission, stepper slew-rate limit, mechanical backlash, 1-tick WiFi/camera transport delay, and sensor noise, with CSV export & matplotlib plotting.
+
+---
+
+## System Architecture
+
+Four-stage modular architecture (*Input/Vision → Dual-Core Controller → Actuator/Mechanics → Optics/Sensor*):
 
 ```mermaid
 flowchart LR
-    subgraph S1["1. Input / Visi (Host PC)"]
-        CAM["Kamera (Exposure/ISO/WB Locked)"] --> ROI["OpenCV: Ekstraksi Luminance ROI"]
-        ROI --> PID["PID Controller (5–10 Hz)"]
+    subgraph S1["1. Vision & Outer Loop (Host PC)"]
+        CAM["Camera (Exposure / ISO / WB Locked)"] --> ROI["OpenCV Rec. 709 ROI Luminance"]
+        ROI --> PID["Discrete PID (5–10 Hz, P/PI + Anti-Windup)"]
     end
 
-    subgraph S2["2. Kontroler (ESP32 Dual-Core)"]
-        CORE0["Core 0: WiFi + HTTP API + UI HP"]
+    subgraph S2["2. Controller (ESP32 Dual-Core)"]
+        CORE0["Core 0: WiFi + HTTP REST API"]
         CORE1["Core 1: Motion Planner & Stepper Loop"]
-        CORE0 <-->|"Queue / Mutex"| CORE1
+        CORE0 <-->|"FreeRTOS Mutex"| CORE1
     end
 
-    subgraph S3["3. Aktuator / Mekanik"]
-        DRV["Driver ULN2003 + LM2596 5V"] --> MOT["Stepper 28BYJ-48 (Half-Step 4096/rev)"]
-        MOT --> BELT["Pulley GT2 20T + Belt GT2 6mm"]
+    subgraph S3["3. Actuator & Belt Drive"]
+        DRV["ULN2003 + External 5–6V PSU"] --> MOT["28BYJ-48 Stepper"]
+        MOT --> BELT["GT2 20T Pulley + 6mm Focus-Puller Belt"]
     end
 
-    subgraph S4["4. Optik / Sensor"]
-        ND["Cincin Filter ND2–ND32 (72mm)"]
-        ENC["AS5600 I2C 12-bit (Ground Truth / Opsional)"]
+    subgraph S4["4. Optics & Ground Truth"]
+        ND["K&F 72mm Variable ND2–ND32 Ring"]
+        ENC["AS5600 12-bit I2C (Multi-Turn Unwrap)"]
     end
 
-    PID -->|"Target Sudut (WiFi)"| CORE0
-    HP["Kontrol Jarak Jauh (HP)"] <-->|"HTTP / Web UI"| CORE0
+    PID -->|"Target Angle (HTTP/JSON)"| CORE0
+    UI["ND-CTRL Web Console (PC & Phone)"] <-->|"HTTP / MJPEG"| S1
+    UI <-->|"REST API"| CORE0
     CORE1 --> DRV
     BELT --> ND
-    ND -.->|"Umpan Balik Optik"| CAM
-    MOT -.->|"Poros + Magnet Diametral"| ENC
-    ENC -.->|"readAngle() + Unwrap"| CORE1
-```
-
-### Cara Kerja Kontrol
-1. **Loop Luar (Kamera / OpenCV):** Mengukur *luminance* rata-rata pada ROI (*Region of Interest*) dengan **exposure, ISO, dan white balance dikunci**.
-2. **PID Controller:** Menghitung `error = lum_target - lum_terukur` pada laju **5–10 Hz** (gain kecil, dominan P/PI) dan menghasilkan **sudut target** cincin ND (`0°–90°`).
-3. **ESP32 Dual-Core:**
-   - **Core 0:** Menangani WiFi, REST API, dan antarmuka kontrol jarak jauh HP.
-   - **Core 1:** Menjalankan loop kontrol gerak dan penggerak stepper 28BYJ-48 secara *non-blocking*.
-4. **Loop Dalam (Aktuator):** Menghitung jumlah *half-step* secara *open-loop* dari posisi saat ini ke sudut target (homing awal lewat stop mekanis pada kecepatan rendah). Sensor **AS5600** tidak masuk loop kontrol dahulu, melainkan berfungsi sebagai *ground truth* evaluasi laporan.
-
----
-
-## Struktur Proyek
-
-```text
-13224042_TugasBesarSismik/
-├── README.md                    # Ringkasan proyek & panduan cepat
-├── CONTEXT.md                   # Source of truth: keputusan teknis, risiko, BOM, arsitektur
-├── AGENTS.md                    # Panduan untuk AI coding agent di workspace ini
-├── .agents/
-│   └── skills/                  # Workspace skills (firmware, vision/sim, kalibrasi)
-├── docs/
-│   └── protocol.md              # Spesifikasi protokol HTTP/JSON (OpenCV <-> ESP32 <-> HP)
-├── firmware/                    # Skeleton firmware ESP32 (PlatformIO + FreeRTOS dual-core)
-├── vision/                      # Pipeline OpenCV, PID controller, dan simulasi plant ND
-├── mobile_ui/                   # Web UI responsif untuk kontrol jarak jauh via HP
-├── hardware/                    # BOM lengkap, skematik wiring, catatan rasio mekanis
-└── experiments/                 # Log CSV, grafik simulasi, dan hasil pengujian Pekan 2–5
+    ND -.->|"Optical Attenuation"| CAM
+    MOT -.->|"Diametral Magnet"| ENC
+    ENC -.->|"readAngle() Ground Truth"| CORE1
 ```
 
 ---
 
-## Perangkat Keras (BOM Ringkas)
+## Hardware BOM & Wiring Summary
 
-| Komponen | Spesifikasi | Catatan |
+| Component | Specification | Role |
 | :--- | :--- | :--- |
-| Filter Optik | K&F Concept 2in1 CPL + ND2–ND32 C Series 72mm | Fokus rentang ND (~90°) |
-| Motor & Driver | Stepper 28BYJ-48 5V + ULN2003 | Mode half-step (4096 step/putaran poros) |
-| Transmisi | GT2 Pulley 20T (bore 5mm) + Belt GT2 6mm + Baut/Mur M3 | Konsep *focus puller* |
-| Kontroler | ESP32 Dev Module | Dual-core FreeRTOS |
-| Sensor Posisi | AS5600 (I2C 12-bit) + magnet neodymium diametral | Opsional (*ground truth*), butuh *angle unwrapping* |
-| Catu Daya | Buck Converter LM2596 5V terpisah | Wajib *common ground* dengan ESP32 |
+| **Optical Filter** | K&F Concept 2-in-1 CPL + ND2–ND32 C Series (72mm) | Optical plant (`0°–90°` ND travel) |
+| **Microcontroller** | ESP32 Dev Module | Dual-core WiFi + stepper controller |
+| **Motor & Driver** | 28BYJ-48 (5V) + ULN2003 board | 2-phase full-step (2048/rev) or half-step (4096/rev) |
+| **Transmission** | GT2 20T pulley (5mm bore) + 6mm GT2 belt + M3 mount | Focus-puller belt drive (`~6:1` est. ratio) |
+| **Position Sensor** | AS5600 (I2C 12-bit) + diametral neodymium magnet | Optional ground truth for accuracy evaluation |
+| **Power Supply** | External 5V–6V (LM2596 buck converter) | Dedicated motor rail (**common GND** with ESP32) |
 
-Detail lengkap wiring dan pinout tersedia di [hardware/BOM_and_wiring.md](hardware/BOM_and_wiring.md).
+> **Important Wiring Rule:** Never power the 28BYJ-48 from ESP32's `5V`/`3V3` pins. Supply `5V–6V` directly to `ULN2003 5V` and connect `ULN2003 GND ↔ ESP32 GND`.
+
+Full pinout (`GPIO 19, 18, 5, 17` → `IN1–IN4`, `GPIO 21/22` → `AS5600 I2C`) and gear-ratio math are documented in [hardware/BOM_and_wiring.md](hardware/BOM_and_wiring.md).
 
 ---
 
-## Panduan Mulai Cepat (Pekan 1)
+## Quick Start
 
-### 1. Simulasi Plant & PID (Python)
+### 1. Run the `ND-CTRL` IoT Vision Dashboard (PC & Phone)
 ```powershell
 cd vision
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python sim_plant.py
+python dashboard_server.py
 ```
+- Open **`http://localhost:8000`** on your laptop, or **`http://<LAPTOP-IP>:8000`** on your phone (same WiFi).
+- To test without hardware, select **`Simulated ND Camera (Offline Test)`**, switch to **`AUTO (PID Loop)`**, and drag the simulated ambient light slider.
 
-### 2. Pipeline Visi OpenCV (Mode Dry-Run tanpa ESP32)
+### 2. Run Offline PID Plant Simulation
 ```powershell
-python vision_pipeline.py --dry-run
+python vision/sim_plant.py --kp 0.22 --ki 0.08 --kd 0.0 --rate 5.0 --plot
 ```
 
-### 3. Build Firmware ESP32 (PlatformIO)
+### 3. Flash ESP32 Firmware
+
+**Option A — Arduino IDE:**
+1. Install **ArduinoJson** (v7.x by Benoit Blanchon) via Library Manager.
+2. Open [firmware_arduino/nd_filter_esp32/nd_filter_esp32.ino](firmware_arduino/nd_filter_esp32/nd_filter_esp32.ino).
+3. Select **ESP32 Dev Module**, upload, and open Serial Monitor at `115200` baud.
+4. Connect to WiFi AP **`ND_Filter_ESP32`** (password: `sismik1234`, default IP: `192.168.4.1`).
+
+**Option B — PlatformIO:**
 ```powershell
 cd firmware
-pio run
+pio run -t upload
+pio device monitor -b 115200
 ```
 
-### 4. UI Kontrol HP
-Buka [mobile_ui/index.html](mobile_ui/index.html) di browser (atau sajikan via ESP32 / local server) lalu masukkan IP ESP32 untuk uji protokol.
+### 4. Using a Sony α6400 (Hardware-Locked Exposure)
+1. Install **Sony Imaging Edge Webcam** and close *Imaging Edge Remote* before scanning cameras.
+2. On the α6400: set **Ctrl w/ Smartphone → Off**, **USB Connection → PC Remote**, and shoot in **Manual Movie (`M`)** with **Shutter, Aperture, ISO, and White Balance locked** (never Auto, otherwise auto-exposure fights the ND loop).
+3. Click **Scan** in `ND-CTRL` and select the α6400 camera index.
 
 ---
 
-## Rencana Kerja (5 Pekan)
+## Repository Structure
 
-| Pekan | Fokus Utama | Status |
+```text
+esp32-nd-filter-puller/
+├── README.md                              # Project overview & quick start
+├── CONTEXT.md                             # Engineering source of truth, risks & calibration log
+├── LICENSE                                # MIT License
+├── docs/
+│   └── protocol.md                        # HTTP/JSON REST API specification
+├── firmware/                              # PlatformIO ESP32 dual-core firmware
+│   ├── platformio.ini
+│   ├── include/                           # config.h, stepper_ctrl.h, as5600_sensor.h, comms.h
+│   └── src/                               # main.cpp, stepper_ctrl.cpp, as5600_sensor.cpp, comms.cpp
+├── firmware_arduino/
+│   └── nd_filter_esp32/                   # Arduino IDE-ready sketch bundle (synced with firmware/)
+├── vision/
+│   ├── dashboard_server.py                # Flask + OpenCV all-in-one IoT server (MJPEG + PID + ESP32 bridge)
+│   ├── templates/dashboard.html           # ND-CTRL responsive desktop & mobile console
+│   ├── vision_pipeline.py                 # Standalone OpenCV CLI pipeline
+│   ├── pid.py                             # Discrete PID controller (anti-windup, deadband, slew limiter)
+│   ├── sim_plant.py                       # Variable ND2–ND32 optical plant simulator
+│   └── config.py                          # Centralized vision, PID, and comms settings
+├── mobile_ui/
+│   └── index.html                         # Lightweight standalone direct-to-ESP32 mobile controller
+├── hardware/
+│   └── BOM_and_wiring.md                  # Full BOM, wiring table, and GT2 ratio calibration notes
+└── experiments/                           # Simulation logs, calibration CSVs & test results
+```
+
+---
+
+## Roadmap & Progress
+
+| Week | Milestone | Status |
 | :---: | :--- | :--- |
-| **1** | Pipeline visi, simulasi plant & PID, skeleton firmware, protokol & UI HP | Sedang berjalan |
-| **2** | Tes ULN2003, kalibrasi step per derajat, pasang pulley & belt | Belum mulai |
-| **3** | AS5600 (unwrap & ground truth), tuning PID di alat nyata | Belum mulai |
-| **4** | Integrasi penuh OpenCV ke ESP32, kontrol HP | Belum mulai |
-| **5** | Uji lapangan, perbaikan, laporan akhir | Belum mulai |
+| **1** | Vision pipeline, ND plant & PID simulation, ESP32 dual-core skeleton, REST protocol, `ND-CTRL` IoT dashboard | Completed |
+| **2** | ULN2003 + 28BYJ-48 high-torque drive, belt & pulley filter rotation, empirical `STEPS_PER_FILTER_DEG` calibration | In Progress |
+| **3** | AS5600 multi-turn unwrap verification (ground truth) & real-hardware PID tuning | Planned |
+| **4** | Full Sony α6400 + `ND-CTRL` + ESP32 closed-loop integration & mobile control | Planned |
+| **5** | Outdoor/indoor field tests, backlash characterization, and final report | Planned |
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
