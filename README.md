@@ -6,7 +6,6 @@
 [![FreeRTOS](https://img.shields.io/badge/RTOS-FreeRTOS-26262A?style=flat-square)](firmware/src/main.cpp)
 [![Python](https://img.shields.io/badge/Vision-OpenCV%20%2B%20Flask-3776AB?style=flat-square&logo=python&logoColor=white)](vision/)
 [![Report](https://img.shields.io/badge/Report-PDF-2A7A62?style=flat-square)](docs/LaporanProyek_Sismik_13224042_13224084.pdf)
-[![License: MIT](https://img.shields.io/badge/License-MIT-52B492?style=flat-square)](LICENSE)
 
 > **EL3012 Microprocessor Systems (K03 — Kelompok 09)** · Electrical Engineering, STEI Institut Teknologi Bandung  
 > **Authors:** M Agni Aulia Fadhly Saepudin (`13224042`) · Salman Santika A. (`13224084`)
