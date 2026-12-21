@@ -1,4 +1,5 @@
-# ESP32 ND Filter Puller (`ND-CTRL`)
+# ESP32 ND Filter Puller
+Project Title: SISTEM PENGENDALI ROTASI FILTER OPTIK KAMERA (ND) BERBASIS CLOSED-LOOP PID DENGAN ESP32 DAN OPENCV
 
 **Closed-Loop PID Variable ND2–ND32 Camera Filter Controller for Outdoor Computer Vision — ESP32 Dual-Core FreeRTOS, OpenCV, and Live IoT Vision Console.**
 
@@ -97,41 +98,6 @@ python vision/sim_plant.py --kp 0.22 --ki 0.08 --kd 0.0 --rate 5.0 --plot
    ```
 
 ---
-
-## Repository Structure
-
-```text
-esp32-nd-filter-puller/
-├── README.md                              # Project overview, diagrams & quick start
-├── CONTEXT.md                             # Engineering decisions, risks & calibration log
-├── LICENSE                                # MIT License
-├── docs/
-│   ├── LaporanProyek_Sismik_13224042_13224084.pdf  # Full EL3012 project report (PDF)
-│   └── protocol.md                        # HTTP/JSON REST API specification
-├── firmware/                              # PlatformIO ESP32 dual-core firmware
-│   ├── platformio.ini
-│   ├── include/                           # config.h, secrets.example.h, stepper_ctrl.h, as5600_sensor.h, comms.h
-│   └── src/                               # main.cpp, stepper_ctrl.cpp, as5600_sensor.cpp, comms.cpp
-├── firmware_arduino/
-│   └── nd_filter_esp32/                   # Arduino IDE-ready sketch bundle
-├── vision/
-│   ├── dashboard_server.py                # Flask + OpenCV all-in-one server (MJPEG + PID + ESP32 bridge)
-│   ├── templates/dashboard.html           # ND-CTRL responsive desktop & mobile console
-│   ├── vision_pipeline.py                 # Standalone OpenCV CLI pipeline
-│   ├── pid.py                             # Discrete PID controller (anti-windup, deadband, slew limiter)
-│   ├── sim_plant.py                       # Variable ND2–ND32 optical plant simulator
-│   └── config.py                          # Centralized vision, PID, and comms settings
-├── mobile_ui/
-│   └── index.html                         # Lightweight standalone direct-to-ESP32 mobile UI
-├── hardware/
-│   └── BOM_and_wiring.md                  # Full BOM, wiring table, and GT2 ratio notes
-└── experiments/
-    ├── pekan1_simulasi/baseline_pi.csv    # Baseline PI simulation log
-    └── report_figures/                    # 300 DPI monochrome publication diagrams & plots
-```
-
----
-
 ## License
 
 Released under the [MIT License](LICENSE).
