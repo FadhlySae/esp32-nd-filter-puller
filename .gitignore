@@ -12,11 +12,6 @@ firmware/.vscode/
 **/secrets.h
 secrets.h
 
-# Local AI agent skills & workspace metadata
-.agents/
-AGENTS.md
-.taste-skill/
-
 # Heavy raw recordings, exported videos & local drafts
 rekaman_video_demo/
 screen_recording/
