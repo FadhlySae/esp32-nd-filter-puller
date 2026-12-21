@@ -3,89 +3,369 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#E8EDF7" />
   <title>ND Filter Controller — ESP32</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Albert+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --canvas: #E8EDF7;
+      --plate: #F3F6FD;
+      --plate-2: #EAF0FA;
+      --sunk: #DCE4F3;
+      --ink: #232D3C;
+      --ink-2: #67758B;
+      --jade: #7CCFB0;
+      --jade-ink: #2A7A62;
+      --coral: #E8735C;
+      --coral-ink: #9A3320;
+      --sky: #B7D4F5;
+      --r: 26px;
+      --r-sm: 18px;
+      --ease: cubic-bezier(0.19, 0.86, 0.22, 1);
+
+      --clay: 0 22px 38px -20px rgba(35, 45, 60, 0.34),
+              0 8px 16px -10px rgba(35, 45, 60, 0.16),
+              inset 2px 3px 4px 0 rgba(255, 255, 255, 0.95),
+              inset -3px -5px 9px 0 rgba(35, 45, 60, 0.08);
+      --well: inset 4px 5px 11px -3px rgba(35, 45, 60, 0.20),
+              inset -2px -3px 6px 0 rgba(255, 255, 255, 0.90);
+
+      --gloss: linear-gradient(180deg, #FEFEFF 0%, #F5F8FD 46%, #E9EFFA 46.01%, #DEE7F6 100%);
+      --gloss-down: linear-gradient(180deg, #E1E9F6 0%, #EAF0FA 54%, #F5F8FD 54.01%, #FCFDFF 100%);
+      --gloss-jade: linear-gradient(180deg, #B2E7D2 0%, #90D9BD 46%, #6BC5A5 46.01%, #52B492 100%);
+      --gloss-jade-down: linear-gradient(180deg, #4FB08F 0%, #63C0A0 54%, #89D6B9 54.01%, #AAE3CD 100%);
+      --gloss-coral: linear-gradient(180deg, #F8B6A8 0%, #F09380 46%, #E3725C 46.01%, #D55F48 100%);
+      --gloss-coral-down: linear-gradient(180deg, #CE5A43 0%, #DF6D57 54%, #EE8D79 54.01%, #F5B0A1 100%);
+      --gloss-sky: linear-gradient(180deg, #DCEBFC 0%, #C6DEF8 46%, #A6CBF2 46.01%, #8FBCEB 100%);
+      --gloss-sky-down: linear-gradient(180deg, #86B5E6 0%, #9FC5EE 54%, #C2DBF6 54.01%, #D9E9FB 100%);
+
+      --lip: inset 0 1px 0 0 rgba(255, 255, 255, 1), inset 0 -1px 0 0 rgba(35, 45, 60, 0.12);
+      --lip-jade: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 -1px 0 0 rgba(16, 72, 56, 0.38);
+      --lip-coral: inset 0 1px 0 0 rgba(255, 255, 255, 0.72), inset 0 -1px 0 0 rgba(120, 32, 18, 0.38);
+      --lip-sky: inset 0 1px 0 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 0 rgba(35, 65, 110, 0.28);
+
+      --lift: 0 10px 18px -11px rgba(35, 45, 60, 0.52), 0 2px 4px -2px rgba(35, 45, 60, 0.14);
+      --lift-hi: 0 18px 26px -14px rgba(35, 45, 60, 0.56), 0 4px 8px -4px rgba(35, 45, 60, 0.18);
+      --lift-jade: 0 12px 20px -11px rgba(42, 122, 98, 0.82), 0 2px 4px -2px rgba(42, 122, 98, 0.28);
+      --lift-coral: 0 12px 20px -11px rgba(190, 74, 52, 0.72), 0 2px 4px -2px rgba(190, 74, 52, 0.24);
+      --lift-sky: 0 12px 20px -11px rgba(60, 108, 168, 0.55), 0 2px 4px -2px rgba(60, 108, 168, 0.2);
+
+      --sheen: linear-gradient(100deg, rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, 0.90) 48%, rgba(255, 255, 255, 0) 61%);
+      --sheen-soft: linear-gradient(100deg, rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, 0.55) 48%, rgba(255, 255, 255, 0) 61%);
+      --sink: 0 1px 2px -1px rgba(35, 45, 60, 0.3), inset 0 2px 5px 0 rgba(35, 45, 60, 0.2);
+
+      --font-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-sans: 'Albert Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
     }
-    * { box-sizing: border-box; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+    }
+
     body {
       margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      padding: 20px 16px 32px;
+      font-family: var(--font-sans);
+      background: var(--canvas);
+      color: var(--ink);
       max-width: 480px;
       margin-inline: auto;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      overflow-x: hidden;
     }
-    h1 { font-size: 1.25rem; margin: 0 0 4px; }
-    .subtitle { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(65vw 50vw at 10% 5%, rgba(183, 212, 245, 0.58), transparent 62%),
+        radial-gradient(55vw 45vw at 90% 24%, rgba(124, 207, 176, 0.36), transparent 64%),
+        radial-gradient(60vw 50vw at 55% 96%, rgba(232, 115, 92, 0.16), transparent 66%);
+    }
+
+    body > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      margin: 0 0 4px;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      color: var(--ink-2);
+      font-size: 0.84rem;
+      margin-bottom: 18px;
+    }
+
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: linear-gradient(160deg, #FAFCFF, var(--plate) 46%, var(--plate-2));
+      border-radius: var(--r);
+      box-shadow: var(--clay);
+      padding: 18px;
+      margin-bottom: 16px;
     }
-    .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-    label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 6px; }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--jade-ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    label::before {
+      content: "";
+      width: 14px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--jade);
+      box-shadow: inset 0 -1px 2px rgba(35, 45, 60, 0.22);
+      flex-shrink: 0;
+    }
+
+    #angleSliderVal {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 500;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
     input[type="text"] {
       width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 99px;
+      border: 0;
+      background: var(--sunk);
+      box-shadow: var(--well);
+      color: var(--ink);
+      font-family: var(--font-sans);
       font-size: 0.9rem;
+      font-weight: 500;
+      outline: none;
+      transition: box-shadow 0.2s var(--ease);
     }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-weight: 600;
-      font-size: 0.9rem;
+
+    input[type="text"]:focus-visible {
+      box-shadow: var(--well), 0 0 0 3px rgba(42, 122, 98, 0.45);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 30px;
+      background: transparent;
       cursor: pointer;
-      color: #0f172a;
-      background: var(--accent);
-      flex: 1;
+      margin: 6px 0 4px;
     }
-    button.secondary { background: #334155; color: var(--text); }
-    button.warn { background: var(--warn); color: #0f172a; }
-    button.danger { background: var(--danger); color: #fff; }
-    button.active { outline: 2px solid #fff; }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 99px;
+      background: var(--sunk);
+      box-shadow: var(--well);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 99px;
+      background: var(--gloss-jade);
+      border: 2px solid #F7FAFF;
+      box-shadow: 0 4px 8px -3px rgba(42, 122, 98, 0.65), var(--lip-jade);
+      margin-top: -6px;
+      transition: transform 0.16s var(--ease);
+    }
+
+    input[type="range"]:hover::-webkit-slider-thumb {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 10px;
+      border-radius: 99px;
+      background: var(--sunk);
+      box-shadow: var(--well);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 99px;
+      background: var(--gloss-jade);
+      border: 2px solid #F7FAFF;
+      box-shadow: 0 4px 8px -3px rgba(42, 122, 98, 0.65), var(--lip-jade);
+    }
+
+    button {
+      position: relative;
+      border: 0;
+      border-radius: 99px;
+      height: 44px;
+      padding: 0 18px;
+      font-family: var(--font-sans);
       font-weight: 600;
-      background: #334155;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: var(--ink);
+      background-image: var(--sheen), var(--gloss);
+      background-size: 240% 100%, 100% 100%;
+      background-position: -135% 0, 0 0;
+      background-repeat: no-repeat;
+      box-shadow: var(--lift), var(--lip);
+      flex: 1;
+      transition: box-shadow 0.24s var(--ease), transform 0.24s var(--ease), background-image 0.16s linear, background-position 0s;
     }
-    .badge.ok { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
-    .badge.err { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--lift-hi), var(--lip);
+      background-position: 135% 0, 0 0;
+      transition: box-shadow 0.24s var(--ease), transform 0.24s var(--ease), background-position 0.85s var(--ease);
+    }
+
+    button:active {
+      transform: translateY(1px);
+      background-image: var(--sheen), var(--gloss-down);
+      box-shadow: var(--sink);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--jade-ink);
+      outline-offset: 2px;
+    }
+
+    button.secondary {
+      background-image: var(--sheen), var(--gloss);
+      color: var(--ink);
+      box-shadow: var(--lift), var(--lip);
+    }
+
+    button.active {
+      background-image: var(--sheen-soft), var(--gloss-jade);
+      color: #0E3A2E;
+      box-shadow: var(--lift-jade), var(--lip-jade);
+    }
+
+    button.active:active {
+      background-image: var(--sheen-soft), var(--gloss-jade-down);
+      box-shadow: 0 1px 2px -1px rgba(20, 80, 62, 0.4), inset 0 2px 6px 0 rgba(14, 58, 46, 0.34);
+    }
+
+    button.warn {
+      background-image: var(--sheen-soft), var(--gloss-sky);
+      color: #163252;
+      box-shadow: var(--lift-sky), var(--lip-sky);
+    }
+
+    button.warn:active {
+      background-image: var(--sheen-soft), var(--gloss-sky-down);
+      box-shadow: var(--sink);
+    }
+
+    button.danger {
+      background-image: var(--sheen-soft), var(--gloss-coral);
+      color: #4D150B;
+      box-shadow: var(--lift-coral), var(--lip-coral);
+    }
+
+    button.danger:active {
+      background-image: var(--sheen-soft), var(--gloss-coral-down);
+      box-shadow: 0 1px 2px -1px rgba(120, 32, 18, 0.4), inset 0 2px 6px 0 rgba(90, 22, 12, 0.34);
+    }
+
+    @media (hover: none) {
+      button:hover {
+        transform: none;
+        background-position: -135% 0, 0 0;
+      }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--gloss);
+      box-shadow: 0 6px 10px -8px rgba(35, 45, 60, 0.5), var(--lip);
+      color: var(--ink-2);
+    }
+
+    .badge.ok {
+      background: var(--gloss-jade);
+      color: #0E3A2E;
+      box-shadow: 0 6px 10px -7px rgba(42, 122, 98, 0.8), var(--lip-jade);
+    }
+
+    .badge.err {
+      background: var(--gloss-coral);
+      color: #4D150B;
+      box-shadow: 0 6px 10px -7px rgba(190, 74, 52, 0.75), var(--lip-coral);
+    }
+
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 8px;
+      margin-top: 6px;
     }
+
     .metric {
-      background: #0f172a;
-      border-radius: 8px;
-      padding: 10px;
-      border: 1px solid var(--border);
+      background: var(--sunk);
+      border-radius: var(--r-sm);
+      padding: 12px 14px;
+      box-shadow: var(--well);
     }
-    .metric .k { font-size: 0.75rem; color: var(--muted); }
-    .metric .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+    .metric .k {
+      font-size: 0.70rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    .metric .v {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -93,7 +373,7 @@
   <div class="subtitle">EL3012 Sistem Mikroprosesor — ESP32 Dual-Core + OpenCV</div>
 
   <div class="card">
-    <div class="row" style="margin-bottom:8px;">
+    <div class="row" style="margin-bottom:10px;">
       <label style="margin:0;">Alamat ESP32</label>
       <span id="connBadge" class="badge err">Terputus</span>
     </div>
@@ -119,7 +399,7 @@
     <input id="angleSlider" type="range" min="0" max="90" step="0.5" value="0"
            oninput="document.getElementById('angleSliderVal').textContent = parseFloat(this.value).toFixed(1) + '°'"
            onchange="sendTargetAngle(this.value)" />
-    <div class="row" style="font-size:0.75rem; color:var(--muted);">
+    <div class="row" style="font-size:0.75rem; color:var(--ink-2); font-weight:500;">
       <span>0° (ND2)</span>
       <span>45°</span>
       <span>90° (ND32)</span>

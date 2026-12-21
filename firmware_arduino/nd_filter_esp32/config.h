@@ -3,11 +3,21 @@
 #include <Arduino.h>
 
 // ============================================================================
-// 1. Konfigurasi WiFi (Ganti sesuai jaringan lab / hotspot HP)
+// 1. Konfigurasi WiFi (Override pribadi lewat secrets.h yang di-gitignore)
 // ============================================================================
-#define WIFI_AP_MODE          1          // 1 = ESP32 buat AP sendiri, 0 = Connect ke router/hotspot
-#define WIFI_SSID             "ND_Filter_ESP32"
-#define WIFI_PASSWORD         "sismik1234"
+#if __has_include("secrets.h")
+  #include "secrets.h"
+#endif
+
+#ifndef WIFI_AP_MODE
+  #define WIFI_AP_MODE        1          // 1 = ESP32 buat AP sendiri, 0 = Connect ke router/hotspot
+#endif
+#ifndef WIFI_SSID
+  #define WIFI_SSID           "ND_Filter_ESP32"
+#endif
+#ifndef WIFI_PASSWORD
+  #define WIFI_PASSWORD       "sismik1234"
+#endif
 #define HTTP_SERVER_PORT      80
 
 // ============================================================================
@@ -40,7 +50,7 @@ constexpr int32_t STEPS_PER_MOTOR_REV = 2048;  // 28BYJ-48 full-step (2-phase ON
 constexpr int32_t STEPS_PER_MOTOR_REV = 4096;  // 28BYJ-48 half-step
 #endif
 
-constexpr float   GEAR_RATIO          = 6.0f;  // Estimasi: pulley GT2 20T (~12.73mm) ke cincin 72mm (~76mm)
+constexpr float   GEAR_RATIO          = 12.0f;  // Estimasi: pulley GT2 20T (~12.73mm) ke cincin 72mm (~76mm), default 6.0f
 constexpr float   STEPS_PER_FILTER_DEG =
     (static_cast<float>(STEPS_PER_MOTOR_REV) * GEAR_RATIO) / 360.0f;
 

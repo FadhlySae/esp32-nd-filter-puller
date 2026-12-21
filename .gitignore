@@ -6,12 +6,25 @@ __pycache__/
 venv/
 *.egg-info/
 
-# PlatformIO / ESP32
+# PlatformIO / ESP32 & local secrets
 firmware/.pio/
 firmware/.vscode/
+**/secrets.h
+secrets.h
 
-# Data & temporary outputs
+# Local AI agent skills & workspace metadata
+.agents/
+AGENTS.md
+.taste-skill/
+
+# Heavy raw recordings, exported videos & local drafts
+rekaman_video_demo/
+screen_recording/
+reference_donotpushgithub/
+*.docx
+/LaporanProyek_Sismik_13224042_13224084.pdf
 experiments/raw/
+shots/
 *.tmp
 *.log
 
@@ -20,5 +33,3 @@ experiments/raw/
 .idea/
 .DS_Store
 Thumbs.db
-.taste-skill/
-shots/
